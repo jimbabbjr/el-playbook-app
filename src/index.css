@@ -1,12 +1,149 @@
+/* Tailwind layers (keep these so utilities work) */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* app tweaks */
-.container { @apply max-w-3xl mx-auto px-4; }
-.btn { @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-black text-white hover:bg-gray-800; }
-.card { @apply bg-white rounded-2xl shadow p-6 border border-gray-100; }
-.label { @apply block font-medium mb-1; }
-.input { @apply w-full rounded-md border border-gray-300 px-3 py-2; }
-.select { @apply w-full rounded-md border border-gray-300 px-3 py-2; }
-.hr { @apply border-t border-gray-200 my-6; }
+/* ---- Brand Tokens ------------------------------------------------------- */
+:root {
+  /* Core palette (light theme defaults) */
+  --e-black: #000000;
+  --e-black-6: #101820;
+  --e-blue-2965: #002342;
+  --e-gold-7502: #BBA271;
+  --e-warmgray-1: #DCD8D1;
+  --e-7528: #BCB3A4;
+  --e-white: #ffffff;
+
+  /* Light theme surface/text */
+  --bg: var(--e-white);
+  --bg-muted: #f7f6f3;
+  --text: var(--e-black-6);
+  --text-muted: #4b5563;
+  --accent: var(--e-gold-7502);
+  --link: var(--e-blue-2965);
+
+  /* Bubbles */
+  --bubble-user-bg: #f3f4f6;
+  --bubble-assistant-bg: #eef1f6;
+
+  /* Borders / shadows */
+  --border: #e5e7eb;
+  --ring: var(--e-gold-7502);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: linear-gradient(180deg, #0b1116 0%, #0a0f14 40%, #071017 100%);
+    --bg-muted: #0f151b;
+    --text: #ECEFF3;
+    --text-muted: #B7C0C7;
+    --accent: #BBA271;
+    --link: #AFC6DD;
+    --bubble-user-bg: #111a22;
+    --bubble-assistant-bg: #142130;
+    --border: #2B3742;
+    --ring: #BBA271;
+  }
+}
+
+/* ---- Base --------------------------------------------------------------- */
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+  background-attachment: fixed;
+}
+
+/* Container */
+.container { max-width: 760px; margin: 2rem auto; padding: 0 1rem 4rem; }
+
+/* Headings – confident, not shouty */
+.h1 { font-size: clamp(22px, 3vw, 28px); font-weight: 800; letter-spacing: 0.2px; margin: 0 0 6px; }
+.subtitle { color: var(--text-muted); margin: 0; }
+.h2 { font-size: 20px; font-weight: 700; color: var(--text); }
+
+/* Card */
+.card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+}
+
+/* Inputs */
+.input, .select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-muted);
+  color: var(--text);
+}
+.input:focus, .select:focus {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 35%, transparent);
+}
+.textarea { /* not used right now, but kept from your tokens */
+  width: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-muted);
+  color: var(--text);
+  resize: vertical;
+}
+.textarea:focus {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 35%, transparent);
+}
+
+/* Buttons */
+.row { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex;       /* <-- add this */
+  align-items: center;        /* nice vertical centering */
+  gap: 8px;                   /* icon/text spacing */
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-muted);
+  color: var(--text);
+  cursor: pointer;
+  transition: filter 120ms ease, transform 60ms ease;
+}
+.btn:hover { filter: brightness(1.02); }
+.btn:active { transform: translateY(0.5px); }
+.btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 35%, transparent);
+}
+.btn.primary {
+  background: var(--accent);
+  color: var(--e-black-6);
+  border-color: color-mix(in srgb, var(--accent) 70%, #0000);
+}
+.btn.ghost { background: var(--bg); }
+
+/* Links */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* Progress */
+.progress { width: 100%; height: 8px; border-radius: 999px; background: var(--bg-muted); border: 1px solid var(--border); overflow: hidden; }
+.progress-fill { height: 100%; background: var(--accent); transition: width 180ms ease; }
+
+/* Small label */
+.kbd { background: #00000020; padding: 0 6px; border-radius: 6px; font-size: 12px; }
+
+/* Improve readability */
+.bubble { line-height: 1.6; font-size: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.25); }
+.bubble b { color: var(--accent); font-weight: 700; margin-right: 4px; }
+.textarea::placeholder { color: #97a3ab; }
+body { -webkit-font-smoothing: antialiased; }

@@ -1,75 +1,115 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import Progress from '../components/Progress'
 import { QUESTIONS } from './questions'
 import { calcSimple, calcWeighted } from './model'
-import type { Q } from './questions'
 import type { Scores } from './model'
 
-
 type Answers = Record<string,string>
-
-function Input({q, value, onChange}:{q:Q, value:string, onChange:(v:string)=>void}) {
-  if (q.type==='yesno') {
-    return (
-      <select value={value} onChange={e=>onChange(e.target.value)}>
-        <option value="">Select…</option>
-        <option>Yes</option><option>No</option>
-      </select>
-    )
-  }
-  if (q.type==='select') {
-    return (
-      <select value={value} onChange={e=>onChange(e.target.value)}>
-        <option value="">Select…</option>
-        {q.options?.map(o=><option key={o}>{o}</option>)}
-      </select>
-    )
-  }
-  if (q.type==='percent') {
-    return <input value={value} placeholder="e.g., 22%" onChange={e=>onChange(e.target.value)} />
-  }
-  return <input value={value} onChange={e=>onChange(e.target.value)} />
-}
+const KEY = 'el:answers'
 
 export default function Rubric(){
-  const [answers,setAnswers] = useState<Answers>({})
   const nav = useNavigate()
+  const [answers,setAnswers] = useState<Answers>(() => {
+    try { return JSON.parse(localStorage.getItem(KEY) || '{}') } catch { return {} }
+  })
+  const [i,setI] = useState(0)
+  const q = QUESTIONS[i]
+  const total = QUESTIONS.length
+  const answeredCount = useMemo(()=>Object.values(answers).filter(Boolean).length,[answers])
+  const progress = Math.round((i / total) * 100)
 
-  function score(): {scores: Scores, simple:number, weighted:number} {
+  // autosave
+  useEffect(()=>{ localStorage.setItem(KEY, JSON.stringify(answers)) }, [answers])
+
+  // focus the input when question changes
+  const inputRef = useRef<HTMLInputElement | HTMLSelectElement | null>(null)
+  useEffect(()=>{ inputRef.current?.focus() }, [i])
+  const setRef = (el: any) => { inputRef.current = el }
+
+  function next() {
+    if (i < total - 1) setI(i+1)
+    else finish()
+  }
+  function back() { if (i > 0) setI(i-1) }
+
+  function finish() {
     const scores: Scores = {}
     QUESTIONS.forEach(q=>{
-      const raw = answers[q.id] ?? ''
-      const s = q.interpret(raw)
+      const s = q.interpret(answers[q.id] ?? '', answers)
       if (s!==null) {
-        const k = q.step
-        scores[k] = Math.max(0, Math.min(4, Math.max(scores[k] ?? 0, s))) // take the max anchor from that step's questions
+        const prev = (scores as any)[q.step] ?? 0
+        ;(scores as any)[q.step] = Math.max(prev, Math.max(0, Math.min(4, s)))
       }
     })
     const simple = calcSimple(scores)
     const weighted = calcWeighted(scores)
-    // stash in session for Results page
     sessionStorage.setItem('el:scores', JSON.stringify({scores,simple,weighted}))
-    return {scores, simple, weighted}
-  }
-
-  function handleSubmit(e:React.FormEvent){
-    e.preventDefault()
-    score()
     nav('/results')
   }
 
+  // keyboard nav
+  useEffect(()=>{
+    const h = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); next() }
+      if ((e.key === 'Enter' && e.shiftKey) || e.key === 'ArrowLeft') { e.preventDefault(); back() }
+      if (e.key === 'ArrowRight') { e.preventDefault(); next() }
+    }
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [i, answers])
+
   return (
-    <div style={{maxWidth: 900, margin:'40px auto', padding:16}}>
-      <h2>Assessment</h2>
-      <form onSubmit={handleSubmit}>
-        {QUESTIONS.map(q=>(
-          <div key={q.id} style={{margin:'16px 0', padding:'12px 0', borderBottom:'1px solid #eee'}}>
-            <label style={{display:'block', fontWeight:600, marginBottom:8}}>{q.prompt}</label>
-            <Input q={q} value={answers[q.id] || ''} onChange={(v)=>setAnswers(a=>({...a, [q.id]: v}))}/>
+    <div className="container">
+      <div className="mt-8 space-y-6">
+        <div className="flex items-center justify-between">
+          <div className="text-sm text-gray-600">{answeredCount}/{total} answered</div>
+          <div className="w-2/3"><Progress value={progress} /></div>
+        </div>
+
+        <div className="card space-y-4">
+          <div className="text-xs text-gray-500">Question {i+1} of {total}</div>
+          <h2 className="h2">{q.prompt}</h2>
+          <div>
+            {/* bind the ref for auto-focus */}
+            {q.type==='yesno' || q.type==='select' ? (
+              <select
+                ref={setRef as any}
+                className="select"
+                value={answers[q.id] || ''}
+                onChange={e=>setAnswers(a=>({...a,[q.id]: e.target.value}))}
+              >
+                <option value="">Select…</option>
+                {q.type==='yesno' ? (<>
+                  <option>Yes</option><option>No</option>
+                </>) : q.options?.map(o=><option key={o}>{o}</option>)}
+              </select>
+            ) : (
+              <input
+                ref={setRef as any}
+                className="input"
+                value={answers[q.id] || ''}
+                placeholder={q.type==='percent' ? 'e.g., 22%' : ''}
+                onChange={e=>setAnswers(a=>({...a,[q.id]: e.target.value}))}
+                onKeyDown={(e)=>{ if(e.key==='Enter' && e.metaKey) finish() }}
+              />
+            )}
           </div>
-        ))}
-        <button type="submit">Calculate Score →</button>
-      </form>
+
+          <div className="flex items-center gap-3 pt-2">
+  <button type="button" className="btn ghost" onClick={back} disabled={i===0}>
+    Back (⇧Enter)
+  </button>
+  <button type="button" className="btn primary" onClick={next}>
+    {i < total - 1 ? 'Next (Enter) →' : 'See Results (Enter) →'}
+  </button>
+</div>
+        </div>
+
+        <div className="text-xs text-gray-500">
+          Tip: Press <kbd>Enter</kbd> to move forward, <kbd>Shift</kbd>+<kbd>Enter</kbd> to go back.
+        </div>
+      </div>
     </div>
   )
 }

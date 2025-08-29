@@ -2,10 +2,14 @@ import { Link } from 'react-router-dom'
 
 export default function App() {
   return (
-    <div style={{ maxWidth: 720, margin: '40px auto', padding: 16 }}>
-      <h1>EntreLeadership Playbook — Implementation Check</h1>
-      <p>Answer ~25 questions to see your implementation score and top gaps.</p>
-      <Link to="/assess">Start Assessment →</Link>
-    </div>
+    <div className="container">
+      <div className="space-y-4">
+        <h1 className="h1">EntreLeadership Playbook — Implementation Check</h1>
+        </div>
+        <div className="space-y-4">
+  <p className="subtitle">Answer quick, plain-English questions to see your score and top gaps.</p>
+  <Link to="/assess" className="btn primary">Start Assessment →</Link>
+</div>
+    </div>    
   )
 }
