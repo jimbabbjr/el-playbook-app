@@ -1,6 +1,7 @@
-export type StepKey = '1_time'|'2_mission'|'3_strategy'|'4_desired'|'5_values'|'6_kra'|'7_leadership'|'8_1on1'|'9_finance'|'10_quarterly'
+export type StepKey = '0_profile'|'1_time'|'2_mission'|'3_strategy'|'4_desired'|'5_values'|'6_kra'|'7_leadership'|'8_1on1'|'9_finance'|'10_quarterly'
 
 export const STEP_WEIGHTS: Record<StepKey, number> = {
+  '0_profile': 1,
   '1_time': 1.5,
   '2_mission': 1,
   '3_strategy': 1,

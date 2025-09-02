@@ -1,32 +1,115 @@
+// src/results/Results.tsx
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { tierLabel } from './model'
+import { getRecommendations, type Profile } from './recommend'
 
-export default function Results(){
-  const data = JSON.parse(sessionStorage.getItem('el:scores') || '{"scores":{}}')
-  const simple = data.simple ?? 0
-  const weighted = data.weighted ?? 0
-  const scores = (data.scores || {}) as Record<string, number>
 
-  const topGaps = Object.entries(scores)
-    .sort((a,b)=> (a[1]??0)-(b[1]??0))
-    .slice(0,2)
+type ScoresPayload = {
+  scores: Record<string, number>
+  simple: number
+  weighted: number
+}
+
+export default function Results() {
+  const data = useMemo<ScoresPayload | null>(() => {
+    try { return JSON.parse(sessionStorage.getItem('el:scores') || 'null') } catch { return null }
+  }, [])
+
+  if (!data) {
+    return (
+      <div className="container">
+        <div className="card">
+          <h2 className="text-xl font-semibold mb-2">No results yet</h2>
+          <p className="text-sm text-gray-500 mb-4">Take the assessment to see your score and recommendations.</p>
+          <Link to="/assess" className="btn">Start Assessment →</Link>
+        </div>
+      </div>
+    )
+  }
+
+  const saved = JSON.parse(sessionStorage.getItem('el:scores') || '{}')
+const profile: Profile = JSON.parse(sessionStorage.getItem('el:profile') || '{"stage":"","teamSize":"","revenue":""}')
+const { scores, simple, weighted } = saved
+  const steps: Array<[string, number]> = Object.entries(scores)
+  const recs = useMemo(() => getRecommendations(scores, profile, 3), [scores, profile])
+
 
   return (
-    <div style={{maxWidth: 900, margin:'40px auto', padding:16}}>
-      <h2>Your Results</h2>
-      <p><b>Simple:</b> {simple} — <b>Weighted:</b> {weighted} — <b>Tier:</b> {tierLabel(weighted)}</p>
+    <div className="container">
+      <div className="space-y-6">
+        {/* headline */}
+        <div className="card">
+          <h1 className="text-2xl font-bold mb-1">Your Results</h1>
+          <div className="text-sm text-gray-500">Simple: {simple} — Weighted: {weighted}</div>
+        </div>
 
-      <h3>Per-Step Scores</h3>
-      <ul>
-        {Object.entries(scores).map(([k,v])=> <li key={k}>{k}: {v}/4</li>)}
-      </ul>
+        {/* profile context */}
+        {(profile.stage || profile.teamSize || profile.revenue) && (
+          <div className="card">
+            <div className="text-sm text-gray-500 mb-2">Context</div>
+            <div className="text-sm grid grid-cols-1 md:grid-cols-3 gap-2">
+              {profile.stage && <div><b>Stage:</b> {profile.stage}</div>}
+              {profile.teamSize && <div><b>Team size:</b> {profile.teamSize}</div>}
+              {profile.revenue && <div><b>Revenue:</b> {profile.revenue}</div>}
+            </div>
+          </div>
+        )}
 
-      <h3>Top Gaps</h3>
-      <ul>
-        {topGaps.map(([k,v])=> <li key={k}>{k} → {v}/4</li>)}
-      </ul>
+        <div className="card space-y-3">
+  <div className="font-semibold">Top Recommendations</div>
+  {recs.length === 0 ? (
+    <div className="text-sm text-gray-500">Nice work — your fundamentals look strong. Review quarterly and keep building.</div>
+  ) : (
+    <ol className="list-decimal pl-5 space-y-2">
+      {recs.map(r => (
+        <li key={r.step}>
+          <div className="font-medium">{r.title}</div>
+          <div className="text-sm text-gray-500">{r.why}</div>
+        </li>
+      ))}
+    </ol>
+  )}
+</div>
 
-      <p><Link to="/assess">← Back to assessment</Link></p>
+        {/* step breakdown */}
+        <div className="card">
+          <h2 className="text-lg font-semibold mb-3">Step Breakdown</h2>
+          <div className="space-y-2">
+            {steps.map(([k, v]) => (
+              <div key={k}>
+                <div className="flex items-center justify-between text-sm">
+                  <div className="font-medium">{labelFor(k)}</div>
+                  <div>{v}/4</div>
+                </div>
+                <div className="h-2 bg-gray-200 rounded">
+                  <div className="h-2 rounded" style={{ width: `${(v/4)*100}%`, background: 'var(--accent)' }} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4">
+            <Link to="/assess" className="btn">← Back to assessment</Link>
+          </div>
+        </div>
+      </div>
     </div>
   )
+}
+
+// map internal keys to friendly labels
+function labelFor(k: string): string {
+  const map: Record<string,string> = {
+    '0_profile': 'Profile',
+    '1_time': 'Protecting Time ON the Business',
+    '2_mission': 'Mission & Vision',
+    '3_strategy': 'Strategy (Customer • Promise • Delivery • Difference)',
+    '4_desired': '12-Month Objectives',
+    '5_values': 'Core Values',
+    '6_kra': 'Clear Roles (KRAs)',
+    '7_leadership': 'Weekly Leadership Meeting',
+    '8_1on1': "Weekly 1:1s & Team Feedback",
+    '9_finance': 'Monthly Finance Rhythm',
+    '10_quarterly': 'Quarterly Reviews',
+  }
+  return map[k] ?? k
 }

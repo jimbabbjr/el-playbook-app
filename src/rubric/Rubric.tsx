@@ -5,51 +5,67 @@ import { QUESTIONS } from './questions'
 import { calcSimple, calcWeighted } from './model'
 import type { Scores } from './model'
 
-type Answers = Record<string,string>
+type Answers = Record<string, string>
 const KEY = 'el:answers'
 
-export default function Rubric(){
+export default function Rubric() {
   const nav = useNavigate()
-  const [answers,setAnswers] = useState<Answers>(() => {
+
+  const [answers, setAnswers] = useState<Answers>(() => {
     try { return JSON.parse(localStorage.getItem(KEY) || '{}') } catch { return {} }
   })
-  const [i,setI] = useState(0)
+  const [i, setI] = useState(0)
+
   const q = QUESTIONS[i]
   const total = QUESTIONS.length
-  const answeredCount = useMemo(()=>Object.values(answers).filter(Boolean).length,[answers])
-  const progress = Math.round((i / total) * 100)
+  const answeredCount = useMemo(
+    () => Object.values(answers).filter(Boolean).length,
+    [answers]
+  )
+  const progress = Math.round((i / Math.max(1, total)) * 100)
 
   // autosave
-  useEffect(()=>{ localStorage.setItem(KEY, JSON.stringify(answers)) }, [answers])
+  useEffect(() => {
+    localStorage.setItem(KEY, JSON.stringify(answers))
+  }, [answers])
 
   // focus the input when question changes
   const inputRef = useRef<HTMLInputElement | HTMLSelectElement | null>(null)
-  useEffect(()=>{ inputRef.current?.focus() }, [i])
+  useEffect(() => { inputRef.current?.focus() }, [i])
   const setRef = (el: any) => { inputRef.current = el }
 
   function next() {
-    if (i < total - 1) setI(i+1)
+    if (i < total - 1) setI(i + 1)
     else finish()
   }
-  function back() { if (i > 0) setI(i-1) }
+  function back() { if (i > 0) setI(i - 1) }
 
   function finish() {
     const scores: Scores = {}
-    QUESTIONS.forEach(q=>{
+    QUESTIONS.forEach(q => {
       const s = q.interpret(answers[q.id] ?? '', answers)
-      if (s!==null) {
+      if (s !== null) {
         const prev = (scores as any)[q.step] ?? 0
         ;(scores as any)[q.step] = Math.max(prev, Math.max(0, Math.min(4, s)))
       }
     })
     const simple = calcSimple(scores)
     const weighted = calcWeighted(scores)
-    sessionStorage.setItem('el:scores', JSON.stringify({scores,simple,weighted}))
+
+    // persist profile for recommendations
+    const profile = {
+      stage: answers['s0_stage'] || '',
+      teamSize: answers['s0_team_size'] || '',
+      revenue: answers['s0_revenue'] || ''
+    }
+
+    sessionStorage.setItem('el:scores', JSON.stringify({ scores, simple, weighted }))
+    sessionStorage.setItem('el:profile', JSON.stringify(profile))
     nav('/results')
   }
 
   // keyboard nav
-  useEffect(()=>{
+  useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); next() }
       if ((e.key === 'Enter' && e.shiftKey) || e.key === 'ArrowLeft') { e.preventDefault(); back() }
@@ -62,48 +78,57 @@ export default function Rubric(){
   return (
     <div className="container">
       <div className="mt-8 space-y-6">
+        {/* top bar: answered + progress */}
         <div className="flex items-center justify-between">
-          <div className="text-sm text-gray-600">{answeredCount}/{total} answered</div>
+          <div className="text-sm text-gray-500">{answeredCount}/{total} answered</div>
           <div className="w-2/3"><Progress value={progress} /></div>
         </div>
 
+        {/* question card */}
         <div className="card space-y-4">
-          <div className="text-xs text-gray-500">Question {i+1} of {total}</div>
-          <h2 className="h2">{q.prompt}</h2>
+          <div className="text-xs text-gray-500">Question {i + 1} of {total}</div>
+          <h2 className="text-xl font-semibold">{q.prompt}</h2>
+
+          {/* input control */}
           <div>
-            {/* bind the ref for auto-focus */}
-            {q.type==='yesno' || q.type==='select' ? (
+            {(q.type === 'yesno' || q.type === 'select') ? (
               <select
                 ref={setRef as any}
                 className="select"
                 value={answers[q.id] || ''}
-                onChange={e=>setAnswers(a=>({...a,[q.id]: e.target.value}))}
+                onChange={e => setAnswers(a => ({ ...a, [q.id]: e.target.value }))}
               >
                 <option value="">Select…</option>
-                {q.type==='yesno' ? (<>
-                  <option>Yes</option><option>No</option>
-                </>) : q.options?.map(o=><option key={o}>{o}</option>)}
+                {q.type === 'yesno' ? (
+                  <>
+                    <option>Yes</option>
+                    <option>No</option>
+                  </>
+                ) : (
+                  q.options?.map(opt => <option key={opt}>{opt}</option>)
+                )}
               </select>
             ) : (
               <input
                 ref={setRef as any}
                 className="input"
                 value={answers[q.id] || ''}
-                placeholder={q.type==='percent' ? 'e.g., 22%' : ''}
-                onChange={e=>setAnswers(a=>({...a,[q.id]: e.target.value}))}
-                onKeyDown={(e)=>{ if(e.key==='Enter' && e.metaKey) finish() }}
+                placeholder={q.type === 'percent' ? 'e.g., 22%' : 'Give a concrete answer (avoid “not sure”).'}
+                onChange={e => setAnswers(a => ({ ...a, [q.id]: e.target.value }))}
+                onKeyDown={e => { if (e.key === 'Enter' && (e as any).metaKey) finish() }}
               />
             )}
           </div>
 
+          {/* nav buttons */}
           <div className="flex items-center gap-3 pt-2">
-  <button type="button" className="btn ghost" onClick={back} disabled={i===0}>
-    Back (⇧Enter)
-  </button>
-  <button type="button" className="btn primary" onClick={next}>
-    {i < total - 1 ? 'Next (Enter) →' : 'See Results (Enter) →'}
-  </button>
-</div>
+            <button type="button" className="px-4 py-2 rounded-lg border" onClick={back} disabled={i === 0}>
+              Back (⇧Enter)
+            </button>
+            <button type="button" className="btn" onClick={next}>
+              {i < total - 1 ? 'Next (Enter) →' : 'See Results (Enter) →'}
+            </button>
+          </div>
         </div>
 
         <div className="text-xs text-gray-500">

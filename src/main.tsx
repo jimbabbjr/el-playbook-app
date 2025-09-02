@@ -2,8 +2,8 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import App from './App'
-import Rubric from './rubric/Rubric.tsx'
-import Results from './rubric/Results.tsx'
+import Rubric from './rubric/Rubric'
+import Results from './rubric/Results'
 import './index.css'
 
 const router = createBrowserRouter([
