@@ -13,6 +13,12 @@ export default function App() {
     You’ll answer plain-English questions about your team, rhythms, and clarity. 
     At the end, you’ll see where you’re strong, where you’re stuck, and the best places to focus next.
   </p>
+  <label className="block text-sm font-medium text-gray-700">Your Email</label>
+  <input 
+    type="email" 
+    className="input w-full" 
+    placeholder="Enter your email…" 
+  />
   <Link to="/assess" className="btn primary">Start Assessment →</Link>
 </div>
     </div>    

@@ -11,13 +11,16 @@ const KEY = 'el:answers'
 export default function Rubric() {
   const nav = useNavigate()
 
+  // answers per question id
   const [answers, setAnswers] = useState<Answers>(() => {
     try { return JSON.parse(localStorage.getItem(KEY) || '{}') } catch { return {} }
   })
-  const [i, setI] = useState(0)
 
+  // index of current question
+  const [i, setI] = useState(0)
   const q = QUESTIONS[i]
   const total = QUESTIONS.length
+
   const answeredCount = useMemo(
     () => Object.values(answers).filter(Boolean).length,
     [answers]
@@ -29,7 +32,7 @@ export default function Rubric() {
     localStorage.setItem(KEY, JSON.stringify(answers))
   }, [answers])
 
-  // focus the input when question changes
+  // focus input on question change
   const inputRef = useRef<HTMLInputElement | HTMLSelectElement | null>(null)
   useEffect(() => { inputRef.current?.focus() }, [i])
   const setRef = (el: any) => { inputRef.current = el }
@@ -52,7 +55,7 @@ export default function Rubric() {
     const simple = calcSimple(scores)
     const weighted = calcWeighted(scores)
 
-    // persist profile for recommendations
+    // persist profile for results/recs
     const profile = {
       stage: answers['s0_stage'] || '',
       teamSize: answers['s0_team_size'] || '',
