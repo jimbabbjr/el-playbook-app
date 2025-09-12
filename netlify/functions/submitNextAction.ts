@@ -1,4 +1,23 @@
-import type { Handler } from "@netlify/functions";
+// Minimal Netlify types so this file compiles without @netlify/functions
+type NetlifyEvent = {
+  httpMethod: string;
+  headers: Record<string, string | undefined>;
+  body?: string | null;
+};
+type NetlifyContext = Record<string, any>;
+type Handler = (
+  event: NetlifyEvent,
+  context: NetlifyContext
+) => Promise<{
+  statusCode: number;
+  headers?: Record<string, string>;
+  body?: string;
+}>;
+
+ // Let TypeScript accept process.env without adding @types/node
+declare const process: any;
+
+import fetch from 'node-fetch';
 
 // CORS — keep permissive for now; you can lock this down to your site origin.
 const ALLOW_ORIGIN = "*";
@@ -123,6 +142,11 @@ export const handler: Handler = async (event, context) => {
       zapBodyPreview: text?.slice(0, 120) ?? "",
     });
   } catch (err: any) {
-    return json(500, { error: err?.message || "Unexpected error in submitNextAction" });
+    console.error('submitNextAction fatal error:', err);
+    return json(500, {
+      error: err?.message || 'Unexpected error in submitNextAction',
+      name: err?.name || undefined,
+      stack: err?.stack ? String(err.stack).split('\n').slice(0, 3).join('\n') : undefined,
+    });
   }
 };
