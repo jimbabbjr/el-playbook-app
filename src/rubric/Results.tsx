@@ -40,14 +40,14 @@ const { scores, simple, weighted } = saved
         {/* headline */}
         <div className="card">
           <h1 className="text-2xl font-bold mb-1">Your Results</h1>
-          <div className="text-sm text-gray-500">Simple: {simple} — Weighted: {weighted}</div>
+          <div className="text-sm text-gray-300">Simple: {simple} — Weighted: {weighted}</div>
         </div>
 
         {/* profile context */}
         {(profile.stage || profile.teamSize || profile.revenue) && (
           <div className="card">
-            <div className="text-sm text-gray-500 mb-2">Context</div>
-            <div className="text-sm grid grid-cols-1 md:grid-cols-3 gap-2">
+            <div className="text-sm text-gray-400 mb-2">Context</div>
+            <div className="text-sm text-gray-200 grid grid-cols-1 md:grid-cols-3 gap-2 leading-relaxed">
               {profile.stage && <div><b>Stage:</b> {profile.stage}</div>}
               {profile.teamSize && <div><b>Team size:</b> {profile.teamSize}</div>}
               {profile.revenue && <div><b>Revenue:</b> {profile.revenue}</div>}
@@ -55,16 +55,27 @@ const { scores, simple, weighted } = saved
           </div>
         )}
 
-        <div className="card space-y-3">
-  <div className="font-semibold">Top Recommendations</div>
+        <div className="card space-y-4">
+  <div className="font-semibold text-gray-100">Top Recommendations</div>
   {recs.length === 0 ? (
-    <div className="text-sm text-gray-500">Nice work — your fundamentals look strong. Review quarterly and keep building.</div>
+    <div className="text-sm text-gray-300">Nice work — your fundamentals look strong. Review quarterly and keep building.</div>
   ) : (
-    <ol className="list-decimal pl-5 space-y-2">
+    <ol className="list-decimal pl-6 space-y-4">
       {recs.map(r => (
-        <li key={r.step}>
+        <li key={r.step} className="pb-3 border-b border-gray-800 last:border-b-0">
           <div className="font-medium">{r.title}</div>
-          <div className="text-sm text-gray-500">{r.why}</div>
+          <div className="text-sm text-gray-300 leading-relaxed">{r.why}</div>
+
+          {Array.isArray((r as any).actions) && (r as any).actions.length > 0 && (
+            <details className="mt-1">
+              <summary className="text-sm text-gray-200 cursor-pointer select-none hover:text-gray-100">Suggested actions</summary>
+              <ul className="list-disc pl-5 mt-2 text-sm text-gray-300 space-y-1">
+                {(r as any).actions.map((a: string, i: number) => (
+                  <li key={i}>{a}</li>
+                ))}
+              </ul>
+            </details>
+          )}
         </li>
       ))}
     </ol>
@@ -73,21 +84,21 @@ const { scores, simple, weighted } = saved
 
         {/* step breakdown */}
         <div className="card">
-          <h2 className="text-lg font-semibold mb-3">Step Breakdown</h2>
+          <h2 className="text-lg font-semibold mb-3 text-gray-100">Step Breakdown</h2>
           <div className="space-y-2">
             {steps.map(([k, v]) => (
               <div key={k}>
                 <div className="flex items-center justify-between text-sm">
                   <div className="font-medium">{labelFor(k)}</div>
-                  <div>{v}/4</div>
+                  <div className="text-gray-300">{v}/4</div>
                 </div>
-                <div className="h-2 bg-gray-200 rounded">
+                <div className="h-2 bg-gray-700 rounded">
                   <div className="h-2 rounded" style={{ width: `${(v/4)*100}%`, background: 'var(--accent)' }} />
                 </div>
               </div>
             ))}
           </div>
-          <div className="mt-4">
+          <div className="mt-5">
             <Link to="/assess" className="btn">← Back to assessment</Link>
           </div>
         </div>

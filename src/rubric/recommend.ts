@@ -17,6 +17,7 @@ export type Rec = {
   title: string;
   why: string;        // short rationale shown to the user
   priority: number;   // lower = sooner
+  actions?: string[];
 };
 
 // Base order from the Playbook
@@ -38,6 +39,101 @@ const TITLES: Record<StepKey,string> = {
   '9_finance':'Monthly Finance Rhythm',
   '10_quarterly':'Quarterly Reviews'
 };
+
+function getWhyAndActions(step: StepKey): { why: string; actions: string[] } {
+  switch (step) {
+    case '1_time':
+      return {
+        why: 'If you’re buried in day‑to‑day, nothing else sticks—audit last week and block real ON‑time.',
+        actions: [
+          'Review last week’s calendar and label each block as “working on the business” or “in the business.”',
+          'Put two 45‑minute “work on the business” blocks on your calendar for this week.',
+          'Pick one recurring task to hand off by Friday.'
+        ]
+      };
+    case '2_mission':
+      return {
+        why: 'Write a mission you believe, share it, and use it as the yes/no filter for decisions.',
+        actions: [
+          'Write one sentence for mission and a simple 3–5 year vision.',
+          'Share it with your leaders and capture their feedback.',
+          'Add “mission fit?” as a quick check on big decisions.'
+        ]
+      };
+    case '3_strategy':
+      return {
+        why: 'Get crystal on customer • promise • delivery • difference—and stop doing what doesn’t fit.',
+        actions: [
+          'Describe your ideal customer in one clear sentence.',
+          'State your core promise and three delivery standards.',
+          'List three things you’ll stop because they don’t fit.'
+        ]
+      };
+    case '4_desired':
+      return {
+        why: 'Turn vision into 4–6 annual objectives with owners, measures, and a simple dashboard.',
+        actions: [
+          'Set 4–6 year objectives with an owner and a measure each.',
+          'Make a one‑page dashboard and plan to update it weekly.',
+          'Put a monthly review on the calendar to adjust as needed.'
+        ]
+      };
+    case '5_values':
+      return {
+        why: 'Name 3–5 real values and hire, coach, and celebrate against them—especially when it’s hard.',
+        actions: [
+          'Write 3–5 values with one example behavior for each.',
+          'Work a values check into hiring and recognition this month.',
+          'Have one kind, direct conversation where values aren’t lived.'
+        ]
+      };
+    case '6_kra':
+      return {
+        why: 'Give every role 3–5 results—who owns what, how success is measured, and where boundaries are.',
+        actions: [
+          'Draft 3–5 results for each role and review with the owner.',
+          'Add how success is measured and who’s consulted or informed.',
+          'Set a reminder to revisit KRAs in six months.'
+        ]
+      };
+    case '7_leadership':
+      return {
+        why: 'A tight weekly leadership meeting builds alignment, decisions, and follow‑through—every week.',
+        actions: [
+          'Book a weekly 60‑minute leadership meeting.',
+          'Use a simple agenda: metrics, priorities, issues, decisions.',
+          'Track decisions and next steps in one shared list.'
+        ]
+      };
+    case '8_1on1':
+      return {
+        why: 'Weekly 1:1s grow people and surface issues early—growth plan, blockers, commitments.',
+        actions: [
+          'Schedule weekly 30‑minute one‑on‑ones for everyone on the team.',
+          'Use a light template: wins, blockers, growth, commitments.',
+          'Write down follow‑ups so nothing gets lost.'
+        ]
+      };
+    case '9_finance':
+      return {
+        why: 'Close monthly, read the trends, and let numbers—not hunches—drive decisions.',
+        actions: [
+          'Close the books by day 10 each month.',
+          'Review 3‑month trends and make one decision from the data.',
+          'Share one useful metric with the team each week.'
+        ]
+      };
+    case '10_quarterly':
+      return {
+        why: 'Every 90 days, review the year plan, adjust, and cascade—stay on the rails.',
+        actions: [
+          'Block a 3‑hour quarterly review 90 days from now.',
+          'Score each annual objective and adjust owners or scope.',
+          'Share the updates with teams and dashboards within a week.'
+        ]
+      };
+  }
+}
 
 export function getRecommendations(scores: Scores, profile: Profile, topN = 3): Rec[] {
   // 1) Start with lowest scoring steps (0/4 first, then 1/4, etc.)
@@ -69,33 +165,10 @@ export function getRecommendations(scores: Scores, profile: Profile, topN = 3): 
 
   // 3) Build recs with rationale pulled from Playbook intent
   const recs = scored.map(({step, score}) => {
-    const why = (() => {
-      switch (step) {
-        case '1_time':
-          return 'If you’re trapped in the grind, you can’t implement anything else. Audit the week and lock strategic blocks.'; // :contentReference[oaicite:7]{index=7}
-        case '2_mission':
-          return 'Write it and share it—clarity first, then alignment. Use it to guide decisions.'; // :contentReference[oaicite:8]{index=8}
-        case '3_strategy':
-          return 'Nail customer • promise • delivery • difference before scaling execution.'; // :contentReference[oaicite:9]{index=9}
-        case '4_desired':
-          return 'Translate vision into 4–6 annual objectives with owners and key results.'; // :contentReference[oaicite:10]{index=10}
-        case '5_values':
-          return 'Values drive hiring, recognition, and tough calls—document and use them.'; // :contentReference[oaicite:11]{index=11}
-        case '6_kra':
-          return 'Role clarity reduces overlap and raises accountability—create KRAs for each role.'; // :contentReference[oaicite:12]{index=12}
-        case '7_leadership':
-          return 'A weekly leadership meeting creates alignment and follow-through.'; // :contentReference[oaicite:13]{index=13}
-        case '8_1on1':
-          return 'Weekly 1:1s grow people and surface issues early.'; // :contentReference[oaicite:14]{index=14}
-        case '9_finance':
-          return 'Close the books monthly so decisions ride on real numbers, not vibes.'; // :contentReference[oaicite:15]{index=15}
-        case '10_quarterly':
-          return 'Quarterly reviews keep you on track to the 12-month Desired Future.'; // :contentReference[oaicite:16]{index=16}
-      }
-    })();
+    const { why, actions } = getWhyAndActions(step);
 
     const priority = ORDER.indexOf(step) + stageNudge(step) + (score === 0 ? -0.5 : 0);
-    return { step, title: TITLES[step], why, priority };
+    return { step, title: TITLES[step], why, priority, actions };
   });
 
   // 4) Filter out already-strong steps (>=3/4), then return top N
