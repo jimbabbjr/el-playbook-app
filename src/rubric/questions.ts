@@ -43,7 +43,7 @@ export const QUESTIONS: Q[] = [
     id: 's0_email',
     step: '0_profile',
     type: 'text',
-    prompt: 'What email should we use to send your Next Best Action? (optional)',
+    prompt: 'What’s your email? (optional)',
     placeholder: 'you@company.com',
     interpret: () => null
   },
