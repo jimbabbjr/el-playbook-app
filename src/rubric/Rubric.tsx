@@ -22,14 +22,16 @@ export default function Rubric() {
   const total = QUESTIONS.length
 
   const answeredCount = useMemo(
-    () => Object.values(answers).filter(Boolean).length,
+    () => Object.values(answers).filter(v => (v ?? '').trim().length > 0).length,
     [answers]
   )
   const progress = Math.round((i / Math.max(1, total)) * 100)
 
-  // autosave
+  // autosave + mirror email for later webhooks
   useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(answers))
+    localStorage.setItem(KEY, JSON.stringify(answers));
+    const email = (answers['s0_email'] || '').trim();
+    if (email) localStorage.setItem('el:email', email);
   }, [answers])
 
   // focus input on question change
