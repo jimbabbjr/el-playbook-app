@@ -16,6 +16,20 @@ export default function Rubric() {
     try { return JSON.parse(localStorage.getItem(KEY) || '{}') } catch { return {} }
   })
 
+  // one-time: if el:email is empty, try to pull it from preloaded answers (handles pre-populated sessions)
+  useEffect(() => {
+    const existing = (localStorage.getItem('el:email') || '').trim()
+    if (!existing) {
+      try {
+        const a = JSON.parse(localStorage.getItem(KEY) || '{}') as Record<string, string>
+        const fromKnown = (a['s0_email'] || '').trim()
+        // Fallback: search any field that looks like an email
+        const fromAny = fromKnown || Object.values(a || {}).find(v => /\S+@\S+\.\S+/.test((v || '').trim())) || ''
+        if (fromAny) localStorage.setItem('el:email', (fromAny as string).trim())
+      } catch {}
+    }
+  }, [])
+
   // index of current question
   const [i, setI] = useState(0)
   const q = QUESTIONS[i]

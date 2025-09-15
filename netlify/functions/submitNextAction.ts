@@ -21,6 +21,9 @@ declare const process: any;
 // Use Netlify/Node 18 native fetch (no node-fetch import)
 const ALLOW_ORIGIN = "*";
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const isEmail = (v?: string) => !!v && EMAIL_RE.test(v.trim());
+
 function json(statusCode: number, body: unknown) {
   return {
     statusCode,
@@ -87,15 +90,36 @@ export const handler: Handler = async (event, context) => {
       profile?: { stage?: string; teamSize?: string; revenue?: string };
     };
 
-    if (!email || !email.includes("@")) return json(400, { error: "Valid email is required" });
-    if (!action || !action.trim()) return json(400, { error: "Action text is required" });
+    // normalize inputs
+    const cleanAction = (action || '').trim();
+    const cleanEmailDirect = (email || '').trim();
+
+    // attempt recovery from answers if email missing or invalid
+    let recoveredEmail = cleanEmailDirect;
+    if (!isEmail(recoveredEmail)) {
+      const fromKnown = (answers?.['s0_email'] || '').trim();
+      if (isEmail(fromKnown)) recoveredEmail = fromKnown;
+
+      if (!isEmail(recoveredEmail) && answers) {
+        const anyValue = Object.values(answers).find(v => isEmail(String(v)));
+        if (anyValue) recoveredEmail = String(anyValue);
+      }
+    }
+
+    if (!isEmail(recoveredEmail)) {
+      return json(400, { error: "Valid email is required", sawEmail: cleanEmailDirect || null, recoveredFromAnswers: !!answers });
+    }
+    if (!cleanAction) return json(400, { error: "Action text is required" });
+
+    const id = Math.random().toString(36).slice(2) + Date.now().toString(36);
 
     const payload = {
+      id,
       timestamp: new Date().toISOString(),
-      email,
+      email: recoveredEmail,
       step_key: stepKey ?? "",
       step_title: stepTitle ?? "",
-      action,
+      action: cleanAction,
       simple_score: typeof simple === "number" ? simple : "",
       weighted_score: typeof weighted === "number" ? weighted : "",
       profile_stage: profile?.stage ?? "",
@@ -112,7 +136,7 @@ export const handler: Handler = async (event, context) => {
     // Log a tiny breadcrumb to Netlify function logs
     console.log("submitNextAction->POST to Zapier", {
       hasWebhook: !!webhook,
-      hasEmail: !!email,
+      hasEmail: !!recoveredEmail,
       step: payload.step_key,
     });
 
@@ -136,6 +160,7 @@ export const handler: Handler = async (event, context) => {
 
     return json(200, {
       ok: true,
+      id,
       zapStatus: resp.status,
       zapBodyPreview: text.slice(0, 120),
     });

@@ -19,6 +19,27 @@ type StoredNBA = {
   doneAt?: string
 }
 
+// Resolve email from multiple sources (localStorage mirror, known answer id, or any answer value that looks like an email)
+function getEmail(): string {
+  const direct = (localStorage.getItem('el:email') || '').trim()
+  if (direct) return direct
+  try {
+    const a = JSON.parse(localStorage.getItem('el:answers') || '{}') as Record<string, string>
+    const fromKnown = (a['s0_email'] || '').trim()
+    if (fromKnown) {
+      localStorage.setItem('el:email', fromKnown)
+      return fromKnown
+    }
+    const fromAny = Object.values(a || {}).find(v => /\S+@\S+\.\S+/.test((v || '').trim())) || ''
+    if (fromAny) {
+      const e = (fromAny as string).trim()
+      localStorage.setItem('el:email', e)
+      return e
+    }
+  } catch {}
+  return ''
+}
+
 export default function Results() {
   const data = useMemo<ScoresPayload | null>(() => {
     try { return JSON.parse(sessionStorage.getItem('el:scores') || 'null') } catch { return null }
@@ -68,7 +89,14 @@ export default function Results() {
     // Build webhook payload for Zapier via Netlify function
     try {
       const answers: Record<string, string> = JSON.parse(localStorage.getItem(KEY_ANSWERS) || '{}')
-      const email = answers['s0_email'] || ''
+      const email = getEmail()
+
+      if (!email || !/\S+@\S+\.\S+/.test(email)) {
+        console.warn('submitNextAction: no valid email resolved. answers=', answers)
+        // Non-fatal: keep local selection, but inform the user
+        alert('To save your next step, add your email on the first screen and retake the assessment.')
+        return
+      }
 
       const body = {
         email,
