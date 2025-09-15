@@ -7,6 +7,8 @@ import type { Scores } from './model'
 
 type Answers = Record<string, string>
 const KEY = 'el:answers'
+const EMAIL_ANSWER_ID = 's0_email'
+const KEY_EMAIL = 'el:email'
 
 export default function Rubric() {
   const nav = useNavigate()
@@ -18,15 +20,22 @@ export default function Rubric() {
 
   // one-time: if el:email is empty, try to pull it from preloaded answers (handles pre-populated sessions)
   useEffect(() => {
-    const existing = (localStorage.getItem('el:email') || '').trim()
+    const existing = (sessionStorage.getItem(KEY_EMAIL) || localStorage.getItem(KEY_EMAIL) || '').trim()
     if (!existing) {
       try {
         const a = JSON.parse(localStorage.getItem(KEY) || '{}') as Record<string, string>
-        const fromKnown = (a['s0_email'] || '').trim()
-        // Fallback: search any field that looks like an email
+        const fromKnown = (a[EMAIL_ANSWER_ID] || '').trim()
         const fromAny = fromKnown || Object.values(a || {}).find(v => /\S+@\S+\.\S+/.test((v || '').trim())) || ''
-        if (fromAny) localStorage.setItem('el:email', (fromAny as string).trim())
+        if (fromAny) {
+          const email = (fromAny as string).trim()
+          localStorage.setItem(KEY_EMAIL, email)
+          sessionStorage.setItem(KEY_EMAIL, email)
+        }
       } catch {}
+    } else {
+      // Normalize both stores if either already had the value
+      localStorage.setItem(KEY_EMAIL, existing)
+      sessionStorage.setItem(KEY_EMAIL, existing)
     }
   }, [])
 
@@ -44,8 +53,11 @@ export default function Rubric() {
   // autosave + mirror email for later webhooks
   useEffect(() => {
     localStorage.setItem(KEY, JSON.stringify(answers));
-    const email = (answers['s0_email'] || '').trim();
-    if (email) localStorage.setItem('el:email', email);
+    const email = (answers[EMAIL_ANSWER_ID] || '').trim();
+    if (email) {
+      localStorage.setItem(KEY_EMAIL, email);
+      sessionStorage.setItem(KEY_EMAIL, email);
+    }
   }, [answers])
 
   // focus input on question change
@@ -70,6 +82,10 @@ export default function Rubric() {
     })
     const simple = calcSimple(scores)
     const weighted = calcWeighted(scores)
+
+    // ensure email is present in sessionStorage for webhooks
+    const finalEmail = (answers[EMAIL_ANSWER_ID] || localStorage.getItem(KEY_EMAIL) || '').trim()
+    if (finalEmail) sessionStorage.setItem(KEY_EMAIL, finalEmail)
 
     // persist profile for results/recs
     const profile = {
@@ -133,7 +149,17 @@ export default function Rubric() {
                 className="input"
                 value={answers[q.id] || ''}
                 placeholder={q.type === 'percent' ? 'e.g., 22%' : 'Give a concrete answer (avoid “not sure”).'}
-                onChange={e => setAnswers(a => ({ ...a, [q.id]: e.target.value }))}
+                onChange={e => {
+                  const v = e.target.value;
+                  setAnswers(a => ({ ...a, [q.id]: v }));
+                  if (q.id === EMAIL_ANSWER_ID) {
+                    const email = v.trim();
+                    if (email) {
+                      localStorage.setItem(KEY_EMAIL, email);
+                      sessionStorage.setItem(KEY_EMAIL, email);
+                    }
+                  }
+                }}
                 onKeyDown={e => { if (e.key === 'Enter' && (e as any).metaKey) finish() }}
               />
             )}
