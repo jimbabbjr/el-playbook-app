@@ -6,6 +6,8 @@ export type Q = {
   prompt: string
   type: 'yesno' | 'percent' | 'text' | 'select'
   options?: string[]
+  placeholder?: string
+  suggestions?: string[]
   interpret: (answer: string, allAnswers?: Record<string, string>) => number | null // 0–4 or null (non-scoring)
 }
 
@@ -98,6 +100,7 @@ export const QUESTIONS: Q[] = [
     step: '1_time',
     type: 'percent',
     prompt: 'In the past month, how much of your time was spent working on the business—leading and building—versus being stuck in the grind?',
+    placeholder: 'e.g., 22%',
     interpret: a => {
       const p = pct(a); if (p === null) return 0
       if (p < 10) return 0
@@ -174,19 +177,27 @@ export const QUESTIONS: Q[] = [
   // STEP 3 — STRATEGY / BUSINESS MODEL (4 short prompts → one score)
   { id:'s3_q1', step:'3_strategy', type:'text',
   prompt:'Can you name your ideal customer in one clear sentence?',
+  placeholder: 'One clear sentence',
+  suggestions: ['Homeowners 35–55 in Nashville','Mid-market ecommerce brands','Commercial clients within 50 miles'],
   interpret: _ => null
 },
 { id:'s3_q2', step:'3_strategy', type:'text',
   prompt:'What promise do you make that sets you apart?',
+  placeholder: 'Finish the sentence: We promise…',
+  suggestions: ['On-time delivery','24‑hour response','No‑surprise pricing'],
   interpret: _ => null
 },
 { id:'s3_q3', step:'3_strategy', type:'text',
   prompt:'How do you keep that promise consistently—not just on your best days?',
+  placeholder: 'How you keep the promise every week',
+  suggestions: ['Weekly QA checklist','Standard work for installs','Same‑day ticket triage'],
   interpret: _ => null
 },
 {
   id:'s3_q4', step:'3_strategy', type:'text',
   prompt:'What’s the one thing that makes you different—why should they choose you over the competition?',
+  placeholder: 'What makes you different?',
+  suggestions: ['Specialize in X','Lifetime warranty','Local, same‑day service'],
   interpret: (_ , all) => {
     const ids = ['s3_q1','s3_q2','s3_q3','s3_q4']
     const count = ids.reduce((n,id)=> n + (isSubstantive(all?.[id]||'') ? 1 : 0), 0)
@@ -242,6 +253,8 @@ export const QUESTIONS: Q[] = [
     step: '5_values',
     type: 'text',
     prompt: 'Can you name your 3–5 core values?',
+    placeholder: 'List 3–5 values',
+    suggestions: ['Ownership','Candor','Serve others'],
     interpret: a => isSubstantive(a) ? 2 : 0
   },
   {
@@ -249,6 +262,8 @@ export const QUESTIONS: Q[] = [
   step: '5_values',
   type: 'text',
   prompt: 'How do you reinforce those values with your team—through hiring, recognition, and correction?',
+  placeholder: 'Hiring • recognition • correction examples',
+  suggestions: ['Hire to values','Shout‑outs in huddles','Coaching tied to values'],
   interpret: a => isSubstantive(a) ? 4 : 1
 },
 
